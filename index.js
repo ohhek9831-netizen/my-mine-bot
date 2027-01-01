@@ -25,10 +25,6 @@ function connectBot() {
     console.log("Bot spawned successfully!");
   });
 
-  bot.on("error", (err) => {
-    console.log("Bot error:", err);
-  });
-
   // Anti-AFK Loop
   const antiAfk = setInterval(() => {
     if (bot && bot.entity) {
@@ -37,16 +33,29 @@ function connectBot() {
     }
   }, 10000);
 
-  // "end" follows errors and kicks, so this is the only place that reconnects
+  // A failed connection can report "error" without ever reporting "end",
+  // so both reconnect, but only once per bot
+  const current = bot;
+  let reconnecting = false;
+  function reconnect(reason) {
+    if (reconnecting) return;
+    reconnecting = true;
+    console.log(`Bot disconnected (${reason}), attempting reconnect...`);
+    clearInterval(antiAfk);
+    current.end();
+    setTimeout(connectBot, 5000);
+  }
+
+  bot.on("error", (err) => {
+    console.log("Bot error:", err);
+    reconnect("error");
+  });
+
   bot.on("kicked", (reason) => {
     console.log("Bot kicked:", JSON.stringify(reason));
   });
 
-  bot.on("end", (reason) => {
-    console.log(`Bot disconnected (${reason}), attempting reconnect...`);
-    clearInterval(antiAfk);
-    setTimeout(connectBot, 5000);
-  });
+  bot.on("end", reconnect);
 }
 
 connectBot();
