@@ -38,8 +38,12 @@ function connectBot() {
   }, 10000);
 
   // "end" follows errors and kicks, so this is the only place that reconnects
-  bot.on("end", () => {
-    console.log("Bot disconnected, attempting reconnect...");
+  bot.on("kicked", (reason) => {
+    console.log("Bot kicked:", JSON.stringify(reason));
+  });
+
+  bot.on("end", (reason) => {
+    console.log(`Bot disconnected (${reason}), attempting reconnect...`);
     clearInterval(antiAfk);
     setTimeout(connectBot, 5000);
   });
